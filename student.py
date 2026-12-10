@@ -38,6 +38,15 @@ category_columns = student_data.select_dtypes(exclude=np.number).columns
 for column_name in category_columns:
     student_data[column_name].fillna(student_data[column_name].mode()[0], inplace=True)
 
+st.subheader("After Handling Missing Values")
+
+remaining_missing_values = pd.DataFrame({
+    "Column": student_data.columns,
+    "Missing Values": student_data.isnull().sum().values
+})
+
+st.dataframe(remaining_missing_values)
+
 average_exam_score = np.mean(student_data["Exam_Score"])
 median_exam_score = np.median(student_data["Exam_Score"])
 exam_score_standard_deviation = np.std(student_data["Exam_Score"])
