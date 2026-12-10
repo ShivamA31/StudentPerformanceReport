@@ -4,92 +4,68 @@ import numpy as np
 import matplotlib.pyplot as plt
 import sqlite3
 
-# ====================================================
-# TITLE
-# ====================================================
-
 st.title("Student Performance Analytics and Management System")
 
-# ====================================================
-# LOAD DATASET
-# ====================================================
-
-df = pd.read_csv("StudentPerformanceReport.csv")
-
-# ====================================================
-# PART 1 : NUMPY + PANDAS
-# ====================================================
+student_data = pd.read_csv("StudentPerformanceReport.csv")
 
 st.header("Part 1 : NumPy and Pandas Analysis")
-
-# Display first 10 records
 st.subheader("First 10 Student Records")
-st.dataframe(df.head(10))
-
-# Dataset Information
+st.dataframe(student_data.head(10))
 st.subheader("Dataset Information")
 
-info_df = pd.DataFrame({
-    "Column Name": df.columns,
-    "Data Type": df.dtypes.astype(str)
+dataset_info = pd.DataFrame({
+    "Column Name": student_data.columns,
+    "Data Type": student_data.dtypes.astype(str)
 })
 
-st.dataframe(info_df)
-
-# Missing Values
+st.dataframe(dataset_info)
 st.subheader("Missing Values")
 
-missing_df = pd.DataFrame({
-    "Column": df.columns,
-    "Missing Values": df.isnull().sum().values
+missing_values = pd.DataFrame({
+    "Column": student_data.columns,
+    "Missing Values": student_data.isnull().sum().values
 })
 
-st.dataframe(missing_df)
+st.dataframe(missing_values)
 
-# Handle missing values
+numeric_columns = student_data.select_dtypes(include=np.number).columns
 
-numeric_cols = df.select_dtypes(include=np.number).columns
+for column_name in numeric_columns:
+    student_data[column_name].fillna(student_data[column_name].mean(), inplace=True)
 
-for col in numeric_cols:
-    df[col].fillna(df[col].mean(), inplace=True)
+category_columns = student_data.select_dtypes(exclude=np.number).columns
 
-categorical_cols = df.select_dtypes(exclude=np.number).columns
+for column_name in category_columns:
+    student_data[column_name].fillna(student_data[column_name].mode()[0], inplace=True)
 
-for col in categorical_cols:
-    df[col].fillna(df[col].mode()[0], inplace=True)
+average_exam_score = np.mean(student_data["Exam_Score"])
+median_exam_score = np.median(student_data["Exam_Score"])
+exam_score_standard_deviation = np.std(student_data["Exam_Score"])
 
-# NumPy Calculations
+minimum_study_hours = np.min(student_data["Hours_Studied"])
+maximum_study_hours = np.max(student_data["Hours_Studied"])
 
-mean_score = np.mean(df["Exam_Score"])
-median_score = np.median(df["Exam_Score"])
-std_score = np.std(df["Exam_Score"])
-
-min_hours = np.min(df["Hours_Studied"])
-max_hours = np.max(df["Hours_Studied"])
-
-students_above_80 = np.sum(df["Exam_Score"] > 80)
+students_scoring_above_80 = np.sum(student_data["Exam_Score"] > 80)
 
 st.subheader("Statistical Analysis")
 
-st.write("Mean Exam Score:", round(mean_score, 2))
-st.write("Median Exam Score:", round(median_score, 2))
-st.write("Standard Deviation:", round(std_score, 2))
-st.write("Minimum Hours Studied:", min_hours)
-st.write("Maximum Hours Studied:", max_hours)
-st.write("Students Scoring Above 80:", students_above_80)
+st.write("Mean Exam Score:", round(average_exam_score, 2))
+st.write("Median Exam Score:", round(median_exam_score, 2))
+st.write("Standard Deviation:", round(exam_score_standard_deviation, 2))
+st.write("Minimum Hours Studied:", minimum_study_hours)
+st.write("Maximum Hours Studied:", maximum_study_hours)
+st.write("Students Scoring Above 80:", students_scoring_above_80)
 
-# New Columns
-
-df["Study_Efficiency"] = (
-    df["Exam_Score"] /
-    df["Hours_Studied"]
+student_data["Study_Efficiency"] = (
+    student_data["Exam_Score"] /
+    student_data["Hours_Studied"]
 )
 
-df["Performance_Category"] = np.where(
-    df["Exam_Score"] >= 80,
+student_data["Performance_Category"] = np.where(
+    student_data["Exam_Score"] >= 80,
     "Excellent",
     np.where(
-        df["Exam_Score"] >= 60,
+        student_data["Exam_Score"] >= 60,
         "Good",
         "Needs Improvement"
     )
@@ -98,7 +74,7 @@ df["Performance_Category"] = np.where(
 st.subheader("Dataset with New Columns")
 
 st.dataframe(
-    df[
+    student_data[
         [
             "Hours_Studied",
             "Exam_Score",
@@ -108,173 +84,147 @@ st.dataframe(
     ].head(10)
 )
 
-# ====================================================
-# PART 2 : VISUALIZATION
-# ====================================================
-
 st.header("Part 2 : Data Exploration and Visualization")
-
-# Sidebar Filters
 
 st.sidebar.header("Filters")
 
 gender_filter = st.sidebar.multiselect(
     "Gender",
-    df["Gender"].unique(),
-    default=df["Gender"].unique()
+    student_data["Gender"].unique(),
+    default=student_data["Gender"].unique()
 )
 
 parent_filter = st.sidebar.multiselect(
     "Parental Involvement",
-    df["Parental_Involvement"].unique(),
-    default=df["Parental_Involvement"].unique()
+    student_data["Parental_Involvement"].unique(),
+    default=student_data["Parental_Involvement"].unique()
 )
 
 resource_filter = st.sidebar.multiselect(
     "Access To Resources",
-    df["Access_to_Resources"].unique(),
-    default=df["Access_to_Resources"].unique()
+    student_data["Access_to_Resources"].unique(),
+    default=student_data["Access_to_Resources"].unique()
 )
 
 motivation_filter = st.sidebar.multiselect(
     "Motivation Level",
-    df["Motivation_Level"].unique(),
-    default=df["Motivation_Level"].unique()
+    student_data["Motivation_Level"].unique(),
+    default=student_data["Motivation_Level"].unique()
 )
 
-filtered_df = df[
-    (df["Gender"].isin(gender_filter)) &
-    (df["Parental_Involvement"].isin(parent_filter)) &
-    (df["Access_to_Resources"].isin(resource_filter)) &
-    (df["Motivation_Level"].isin(motivation_filter))
+filtered_data = student_data[
+    (student_data["Gender"].isin(gender_filter)) &
+    (student_data["Parental_Involvement"].isin(parent_filter)) &
+    (student_data["Access_to_Resources"].isin(resource_filter)) &
+    (student_data["Motivation_Level"].isin(motivation_filter))
 ]
-
-# Overall Statistics
 
 st.subheader("Overall Statistics")
 
-col1, col2, col3 = st.columns(3)
+average_score_metric, average_attendance_metric, average_study_hours_metric = st.columns(3)
 
-col1.metric(
+average_score_metric.metric(
     "Average Exam Score",
-    round(filtered_df["Exam_Score"].mean(), 2)
+    round(filtered_data["Exam_Score"].mean(), 2)
 )
 
-col2.metric(
+average_attendance_metric.metric(
     "Average Attendance",
-    round(filtered_df["Attendance"].mean(), 2)
+    round(filtered_data["Attendance"].mean(), 2)
 )
 
-col3.metric(
+average_study_hours_metric.metric(
     "Average Study Hours",
-    round(filtered_df["Hours_Studied"].mean(), 2)
+    round(filtered_data["Hours_Studied"].mean(), 2)
 )
-
-# Bar Chart
 
 st.subheader("Average Exam Score by Gender")
 
-fig, ax = plt.subplots()
+plot_figure, plot_axes = plt.subplots()
 
-filtered_df.groupby("Gender")["Exam_Score"].mean().plot(
+filtered_data.groupby("Gender")["Exam_Score"].mean().plot(
     kind="bar",
     color="skyblue",
-    ax=ax
+    ax=plot_axes
 )
 
-ax.set_ylabel("Average Exam Score")
+plot_axes.set_ylabel("Average Exam Score")
 
-st.pyplot(fig)
-
-# Pie Chart
+st.pyplot(plot_figure)
 
 st.subheader("Distribution of Performance Categories")
 
-fig, ax = plt.subplots()
+plot_figure, plot_axes = plt.subplots()
 
-filtered_df["Performance_Category"].value_counts().plot(
+filtered_data["Performance_Category"].value_counts().plot(
     kind="pie",
     autopct="%1.1f%%",
-    ax=ax
+    ax=plot_axes
 )
 
-ax.set_ylabel("")
+plot_axes.set_ylabel("")
 
-st.pyplot(fig)
-
-# Histogram
+st.pyplot(plot_figure)
 
 st.subheader("Distribution of Examination Scores")
 
-fig, ax = plt.subplots()
+plot_figure, plot_axes = plt.subplots()
 
-ax.hist(
-    filtered_df["Exam_Score"],
+plot_axes.hist(
+    filtered_data["Exam_Score"],
     bins=10,
     color="orange"
 )
 
-ax.set_xlabel("Exam Score")
-ax.set_ylabel("Frequency")
+plot_axes.set_xlabel("Exam Score")
+plot_axes.set_ylabel("Frequency")
 
-st.pyplot(fig)
-
-# Scatter Plot
+st.pyplot(plot_figure)
 
 st.subheader("Hours Studied vs Exam Score")
 
-fig, ax = plt.subplots()
+plot_figure, plot_axes = plt.subplots()
 
-ax.scatter(
-    filtered_df["Hours_Studied"],
-    filtered_df["Exam_Score"],
+plot_axes.scatter(
+    filtered_data["Hours_Studied"],
+    filtered_data["Exam_Score"],
     color="green"
 )
 
-ax.set_xlabel("Hours Studied")
-ax.set_ylabel("Exam Score")
+plot_axes.set_xlabel("Hours Studied")
+plot_axes.set_ylabel("Exam Score")
 
-st.pyplot(fig)
-
-# Comparative Summary Table
+st.pyplot(plot_figure)
 
 st.subheader(
     "Average Exam Scores Based on Parental Involvement"
 )
 
-summary = filtered_df.groupby(
+parental_summary = filtered_data.groupby(
     "Parental_Involvement"
 )["Exam_Score"].mean().reset_index()
 
-st.dataframe(summary)
+st.dataframe(parental_summary)
 
-# Download CSV
-
-csv = filtered_df.to_csv(index=False)
+filtered_records_csv = filtered_data.to_csv(index=False)
 
 st.download_button(
     "Download Filtered Records",
-    csv,
+    filtered_records_csv,
     "Filtered_Students.csv",
     "text/csv"
 )
 
-# ====================================================
-# PART 3 : SQLITE + CRUD
-# ====================================================
-
 st.header("Part 3 : Database Management System")
 
-conn = sqlite3.connect(
+database_connection = sqlite3.connect(
     "student_performance.db",
     check_same_thread=False
 )
 
-cursor = conn.cursor()
+database_cursor = database_connection.cursor()
 
-# Create Table
-
-cursor.execute("""
+database_cursor.execute("""
 CREATE TABLE IF NOT EXISTS students(
 StudentID INTEGER PRIMARY KEY,
 Gender TEXT,
@@ -284,36 +234,32 @@ Exam_Score REAL
 )
 """)
 
-conn.commit()
+database_connection.commit()
 
-# Insert Data Once
-
-count = cursor.execute(
+existing_student_count = database_cursor.execute(
     "SELECT COUNT(*) FROM students"
 ).fetchone()[0]
 
-if count == 0:
+if existing_student_count == 0:
 
-    for i, row in df.iterrows():
+    for student_index, student_record in student_data.iterrows():
 
-        cursor.execute("""
+        database_cursor.execute("""
         INSERT INTO students
         (StudentID, Gender, Hours_Studied, Attendance, Exam_Score)
         VALUES(?,?,?,?,?)
         """,
                        (
-                           i + 1,
-                           row["Gender"],
-                           row["Hours_Studied"],
-                           row["Attendance"],
-                           row["Exam_Score"]
+                           student_index + 1,
+                           student_record["Gender"],
+                           student_record["Hours_Studied"],
+                           student_record["Attendance"],
+                           student_record["Exam_Score"]
                        ))
 
-    conn.commit()
+    database_connection.commit()
 
-# CRUD Menu
-
-menu = st.selectbox(
+selected_operation = st.selectbox(
     "Choose Operation",
     [
         "Create",
@@ -324,9 +270,7 @@ menu = st.selectbox(
     ]
 )
 
-# CREATE
-
-if menu == "Create":
+if selected_operation == "Create":
 
     st.subheader("Add Student")
 
@@ -349,7 +293,7 @@ if menu == "Create":
 
     if st.button("Add Student"):
 
-        cursor.execute("""
+        database_cursor.execute("""
         INSERT INTO students
         (Gender, Hours_Studied, Attendance, Exam_Score)
         VALUES(?,?,?,?)
@@ -361,30 +305,26 @@ if menu == "Create":
                            score
                        ))
 
-        conn.commit()
+        database_connection.commit()
 
         st.success("Student Added Successfully")
 
-# READ
-
-elif menu == "Read":
+elif selected_operation == "Read":
 
     st.subheader("Student Records")
 
     records = pd.read_sql_query(
         "SELECT * FROM students",
-        conn
+        database_connection
     )
 
     st.dataframe(records)
 
-# UPDATE
-
-elif menu == "Update":
+elif selected_operation == "Update":
 
     st.subheader("Update Student")
 
-    sid = st.number_input(
+    student_id = st.number_input(
         "Student ID",
         min_value=1
     )
@@ -408,7 +348,7 @@ elif menu == "Update":
 
     if st.button("Update Student"):
 
-        cursor.execute("""
+        database_cursor.execute("""
         UPDATE students
         SET Gender=?,
             Hours_Studied=?,
@@ -421,58 +361,54 @@ elif menu == "Update":
                            hours,
                            attendance,
                            score,
-                           sid
+                           student_id
                        ))
 
-        conn.commit()
+        database_connection.commit()
 
         st.success("Record Updated Successfully")
 
-# DELETE
-
-elif menu == "Delete":
+elif selected_operation == "Delete":
 
     st.subheader("Delete Student")
 
-    sid = st.number_input(
+    student_id = st.number_input(
         "Student ID To Delete",
         min_value=1
     )
 
     if st.button("Delete Student"):
 
-        cursor.execute("""
+        database_cursor.execute("""
         DELETE FROM students
         WHERE StudentID=?
         """,
-                       (sid,)
+                       (student_id,)
                        )
 
-        conn.commit()
+        database_connection.commit()
 
         st.success("Record Deleted Successfully")
 
-# SEARCH
-
-elif menu == "Search":
+elif selected_operation == "Search":
 
     st.subheader("Search Student")
 
-    sid = st.number_input(
+    student_id = st.number_input(
         "Enter Student ID",
         min_value=1
     )
 
     if st.button("Search"):
 
-        cursor.execute("""
+        database_cursor.execute("""
         SELECT * FROM students
         WHERE StudentID=?
         """,
-                       (sid,)
+                       (student_id,)
                        )
 
-        record = cursor.fetchone()
+        record = database_cursor.fetchone()
 
         if record:
 
